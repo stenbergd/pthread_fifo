@@ -44,7 +44,8 @@ int pthread_fifo_create(struct pthread_fifo *queue, size_t max_nbr_items, size_t
 	}
 
 	queue->buffer = malloc(item_size * max_nbr_items);
-	if (0 != status) {
+	if (NULL == queue->buffer) {
+		status = errno;
 		goto out;
 	}
 

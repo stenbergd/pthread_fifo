@@ -51,6 +51,7 @@ int pthread_fifo_create(struct pthread_fifo *queue, size_t max_nbr_items, size_t
 
 	queue->front = 0;
 	queue->back = 0;
+	queue->count = 0;
 
 	queue->max_nbr_items = max_nbr_items;
 	queue->item_size = item_size;
@@ -93,7 +94,7 @@ int pthread_fifo_enqueue(struct pthread_fifo *queue, const uint8_t *item)
 		goto out;
 	}
 
-	if (((queue->back + 1) % queue->max_nbr_items) == queue->front) {
+	if (queue->count >= queue->max_nbr_items) {
 		status = EAGAIN;
 		goto out_unlock;
 	}
@@ -101,6 +102,7 @@ int pthread_fifo_enqueue(struct pthread_fifo *queue, const uint8_t *item)
 	memcpy(&queue->buffer[queue->item_size*queue->back], item, queue->item_size);
 
 	queue->back = (queue->back + 1) % queue->max_nbr_items;
+	queue->count++;
 
 	status = sem_post(&queue->sem);
 
@@ -164,6 +166,7 @@ int pthread_fifo_dequeue(struct pthread_fifo *queue, uint8_t *item, const struct
 	memcpy(item, &queue->buffer[queue->item_size*queue->front], queue->item_size);
 
 	queue->front = (queue->front + 1) % queue->max_nbr_items;
+	queue->count--;
 
 	status = pthread_mutex_unlock(&queue->mutex);
 	if (0 != status) {

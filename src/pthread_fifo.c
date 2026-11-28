@@ -63,7 +63,7 @@ out:
 		pthread_mutex_destroy(&queue->mutex);
 
 		sem_destroy(&queue->sem);
-		
+
 		if (NULL != queue->buffer) {
 			free(queue->buffer);
 			queue->buffer = NULL;
@@ -144,7 +144,7 @@ int pthread_fifo_dequeue(struct pthread_fifo *queue, uint8_t *item, const struct
 		}
 
 		status = sem_timedwait(&queue->sem, &abstimeout);
-		if (0 != status && ETIMEDOUT != errno) {
+		if (0 != status) {
 			status = errno;
 			goto out;
 		}

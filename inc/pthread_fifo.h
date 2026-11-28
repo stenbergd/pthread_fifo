@@ -25,7 +25,7 @@ typedef struct pthread_fifo
 
 /* Exported function prototypes -----------------------------*/
 int pthread_fifo_create(pthread_fifo_t *queue, size_t max_nbr_items, size_t item_size);
-int pthread_fifo_enqueue(pthread_fifo_t *queue, uint8_t *item);
+int pthread_fifo_enqueue(pthread_fifo_t *queue, const uint8_t *item);
 int pthread_fifo_dequeue(pthread_fifo_t *queue, uint8_t *item, const struct timespec *timeout);
 int pthread_fifo_destroy(pthread_fifo_t *queue);
 

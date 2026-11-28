@@ -26,7 +26,7 @@ int pthread_fifo_create(struct pthread_fifo *queue, size_t max_nbr_items, size_t
 {
 	int status = 1;
 
-	if (NULL == queue || 0 >= max_nbr_items || 0 >= item_size) {
+	if (NULL == queue || 0 == max_nbr_items || 0 == item_size) {
 		status = EINVAL;
 		goto out;
 	}
@@ -58,6 +58,18 @@ int pthread_fifo_create(struct pthread_fifo *queue, size_t max_nbr_items, size_t
 	status = 0;
 
 out:
+	// Clean up in case of error
+	if (0 != status) {
+		pthread_mutex_destroy(&queue->mutex);
+
+		sem_destroy(&queue->sem);
+		
+		if (NULL != queue->buffer) {
+			free(queue->buffer);
+			queue->buffer = NULL;
+		}
+	}
+
 	return status;
 }
 
@@ -67,7 +79,7 @@ out:
  * @param item : Pointer to data buffer to be copied to FIFO queue
  * @retval	0 if OK, else error
  */
-int pthread_fifo_enqueue(struct pthread_fifo *queue, uint8_t *item)
+int pthread_fifo_enqueue(struct pthread_fifo *queue, const uint8_t *item)
 {
 	int status = 0;
 
@@ -76,14 +88,14 @@ int pthread_fifo_enqueue(struct pthread_fifo *queue, uint8_t *item)
 		goto out;
 	}
 
-	pthread_mutex_lock(&queue->mutex);
+	status = pthread_mutex_lock(&queue->mutex);
 	if (0 != status) {
 		goto out;
 	}
 
 	if (((queue->back + 1) % queue->max_nbr_items) == queue->front) {
-		status = ENOMEM;
-		goto out;
+		status = EAGAIN;
+		goto out_unlock;
 	}
 
 	memcpy(&queue->buffer[queue->item_size*queue->back], item, queue->item_size);
@@ -92,9 +104,10 @@ int pthread_fifo_enqueue(struct pthread_fifo *queue, uint8_t *item)
 
 	status = sem_post(&queue->sem);
 
-out:
+out_unlock:
 	pthread_mutex_unlock(&queue->mutex);
 
+out:
 	return status;
 }
 
@@ -108,7 +121,6 @@ out:
 int pthread_fifo_dequeue(struct pthread_fifo *queue, uint8_t *item, const struct timespec *timeout)
 {
 	int status = 0;
-	struct timespec abstimeout;
 
 	if (NULL == queue || NULL == item) {
 		status = EINVAL;
@@ -116,6 +128,8 @@ int pthread_fifo_dequeue(struct pthread_fifo *queue, uint8_t *item, const struct
 	}
 
 	if (NULL != timeout) {
+		struct timespec abstimeout;
+
 		status = clock_gettime(CLOCK_REALTIME, &abstimeout);
 		if (0 != status) {
 			goto out;
@@ -129,20 +143,17 @@ int pthread_fifo_dequeue(struct pthread_fifo *queue, uint8_t *item, const struct
 			abstimeout.tv_nsec -= 1000000000;
 		}
 
-		status = sem_timedwait(&queue->sem, &abstimeout); // Might not work on all systems
-		if (0 != status && ETIMEDOUT != status) {
+		status = sem_timedwait(&queue->sem, &abstimeout);
+		if (0 != status && ETIMEDOUT != errno) {
+			status = errno;
 			goto out;
 		}
 	} else {
 		status = sem_wait(&queue->sem);
 		if (0 != status) {
+			status = errno;
 			goto out;
 		}
-	}
-
-	if (0 != status) {
-		status = errno;
-		goto out;
 	}
 
 	status = pthread_mutex_lock(&queue->mutex);
@@ -154,9 +165,12 @@ int pthread_fifo_dequeue(struct pthread_fifo *queue, uint8_t *item, const struct
 
 	queue->front = (queue->front + 1) % queue->max_nbr_items;
 
-out:
-	pthread_mutex_unlock(&queue->mutex);
+	status = pthread_mutex_unlock(&queue->mutex);
+	if (0 != status) {
+		goto out;
+	}
 
+out:
 	return status;
 }
 
@@ -174,18 +188,25 @@ int pthread_fifo_destroy(struct pthread_fifo *queue)
 		goto out;
 	}
 
-	pthread_mutex_lock(&queue->mutex);
+	status = pthread_mutex_lock(&queue->mutex);
+	if (0 != status) {
+		goto out;
+	}
 
 	if (NULL != queue->buffer) {
 		free(queue->buffer);
+		queue->buffer = NULL;
+	}
+	
+	status = pthread_mutex_unlock(&queue->mutex);
+	if (0 != status) {
+		goto out;
 	}
 
-	pthread_mutex_unlock(&queue->mutex);
-
+out:
 	pthread_mutex_destroy(&queue->mutex);
 
 	sem_destroy(&queue->sem);
 
-out:
 	return status;
 }

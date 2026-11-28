@@ -17,9 +17,9 @@ typedef struct pthread_fifo
 	pthread_mutex_t mutex; // Internal mutex
 	sem_t sem; // Internal semaphore
 	uint8_t *buffer; // Internal pointer to allocated queue item data buffer
-	unsigned int front; // Index to first inserted item data in buffer
-	unsigned int back; // Index to next buffer place to insert new item data
-	unsigned int count; // Current number of items in buffer
+	size_t front; // Index to first inserted item data in buffer
+	size_t back; // Index to next buffer place to insert new item data
+	size_t count; // Current number of items in buffer
 	size_t max_nbr_items; // Maximum number of items in buffer
 	size_t item_size; // Size of each item in queue
 } pthread_fifo_t;

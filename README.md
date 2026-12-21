@@ -1,5 +1,13 @@
 # pthread_fifo
+
 Simple FIFO queue implementation based on pthread and semaphore.
+
+## Examples
+
+The project contains the following examples:
+
+* Example 1: Simple producer and consumer pthreads exchanging byte data values
+* Example 2: Similar to Example 1, but demonstrates timeout waiting on the consumer side
 
 ## Getting Started
 
@@ -31,4 +39,4 @@ Navigating to the project directory, run the following `make` command to build t
 
 Navigating to the project directory, simply execute the built binary from the command line.
 
-`./build/example1`
+For example: `./build/example1`

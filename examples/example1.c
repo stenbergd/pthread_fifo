@@ -26,7 +26,7 @@ void *producer(void *arg)
 		printf("[Producer] Sending: %u\n", nbr);
 
 		status = pthread_fifo_enqueue(queue, &nbr);
-		if (0 != status) {
+		if (PQUEUE_OK != status) {
 			fprintf(stderr, "[Producer] Failed to send to queue\n");
 		}
 
@@ -46,7 +46,7 @@ void *consumer(void *arg)
 
 	while (1) {
 		status = pthread_fifo_dequeue(queue, &nbr, NULL);
-		if (0 != status) {
+		if (PQUEUE_OK != status) {
 			fprintf(stderr, "[Consumer] Failed to receive from queue\n");
 		} else {
 			printf("[Consumer] Received: %u\n", nbr);
@@ -54,7 +54,7 @@ void *consumer(void *arg)
 	}
 }
 
-int main(int argc, char *argv[])
+int main(void)
 {
 	int status = 0;
 
@@ -77,7 +77,7 @@ int main(int argc, char *argv[])
 	}
 
 	status = pthread_fifo_create(&queue, QUEUE_LEN, sizeof(uint8_t));
-	if (0 != status) {
+	if (PQUEUE_OK != status) {
 		fprintf(stderr, "Failed to create queue\n");
 		goto out;
 	}
@@ -99,7 +99,7 @@ int main(int argc, char *argv[])
 
 out:
 	status = pthread_fifo_destroy(&queue);
-	if (0 != status) {
+	if (PQUEUE_OK != status) {
 		fprintf(stderr, "Failed to free queue\n");
 	}
 

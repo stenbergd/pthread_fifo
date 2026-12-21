@@ -242,10 +242,12 @@ int pthread_fifo_destroy(struct pthread_fifo *queue)
 		queue->buffer = NULL;
 	}
 
-	retval = pthread_mutex_unlock(&queue->mutex);
-	if (0 != retval) {
-		status = PQUEUE_ERR;
-		goto out;
+	if (0 != queue->mutex_initialized) {
+		retval = pthread_mutex_unlock(&queue->mutex);
+		if (0 != retval) {
+			status = PQUEUE_ERR;
+			goto out;
+		}
 	}
 
 out:

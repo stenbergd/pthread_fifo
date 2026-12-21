@@ -1,5 +1,6 @@
 /**
  * @brief	pthread_fifo Example 1
+ * 			Example of a producer and consumer using the pthread_fifo queue exchaning data of type uint8_t
  */
 
 /* Includes -------------------------------------------------*/
@@ -29,7 +30,7 @@ void *producer(void *arg)
 			fprintf(stderr, "[Producer] Failed to send to queue\n");
 		}
 
-		nbr ++;
+		nbr++;
 
 		sleep(1);
 	}

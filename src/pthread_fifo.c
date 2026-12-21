@@ -18,34 +18,39 @@
 /**
  * @brief	Creates a new FIFO queue, dynamically allocating necessary memory and resources
  * @param queue : Pointer to FIFO queue to be created
- * @param queue_len : Sets maximum number of FIFO queue items
+ * @param max_nbr_items : Sets maximum number of FIFO queue items
  * @param item_size : Size of each FIFO queue item
  * @retval	0 if OK, else error
  */
 int pthread_fifo_create(struct pthread_fifo *queue, size_t max_nbr_items, size_t item_size)
 {
-	int status = 1;
+	int status = PQUEUE_OK;
+	int retval = 0;
 
 	if (NULL == queue || 0 == max_nbr_items || 0 == item_size) {
-		status = EINVAL;
+		status = PQUEUE_ERR;
 		goto out;
 	}
 
 	memset(queue, 0, sizeof(struct pthread_fifo));
 
-	status = sem_init(&queue->sem, 0, 0);
-	if (0 != status) {
+	retval = sem_init(&queue->sem, 0, 0);
+	if (0 != retval) {
+		status = PQUEUE_ERR;
 		goto out;
 	}
+	queue->semaphore_initialized = 1;
 
-	status = pthread_mutex_init(&queue->mutex, NULL);
-	if (0 != status) {
+	retval = pthread_mutex_init(&queue->mutex, NULL);
+	if (0 != retval) {
+		status = PQUEUE_ERR;
 		goto out;
 	}
+	queue->mutex_initialized = 1;
 
 	queue->buffer = malloc(item_size * max_nbr_items);
 	if (NULL == queue->buffer) {
-		status = errno;
+		status = PQUEUE_ERR;
 		goto out;
 	}
 
@@ -56,14 +61,15 @@ int pthread_fifo_create(struct pthread_fifo *queue, size_t max_nbr_items, size_t
 	queue->max_nbr_items = max_nbr_items;
 	queue->item_size = item_size;
 
-	status = 0;
-
 out:
-	// Clean up in case of error
-	if (0 != status) {
-		pthread_mutex_destroy(&queue->mutex);
+	if (PQUEUE_OK != status) {
+		if (0 != queue->mutex_initialized) {
+			pthread_mutex_destroy(&queue->mutex);
+		}
 
-		sem_destroy(&queue->sem);
+		if (0 != queue->semaphore_initialized) {
+			sem_destroy(&queue->sem);
+		}
 
 		if (NULL != queue->buffer) {
 			free(queue->buffer);
@@ -78,36 +84,50 @@ out:
  * @brief	Sends a new FIFO queue item by copying the data of it to the FIFO queue ring buffer
  * @param queue : Pointer to FIFO queue definition
  * @param item : Pointer to data buffer to be copied to FIFO queue
- * @retval	0 if OK, else error
+ * @retval	0 if OK
+ * @retval	PQUEUE_ERR if an error occurred
+ * @retval	PQUEUE_ERR_QUEUE_FULL if the queue is full
  */
 int pthread_fifo_enqueue(struct pthread_fifo *queue, const uint8_t *item)
 {
-	int status = 0;
+	int status = PQUEUE_OK;
+	int retval = 0;
 
 	if (NULL == queue || NULL == item) {
-		status = EINVAL;
+		status = PQUEUE_ERR;
 		goto out;
 	}
 
-	status = pthread_mutex_lock(&queue->mutex);
-	if (0 != status) {
+	retval = pthread_mutex_lock(&queue->mutex);
+	if (0 != retval) {
+		status = PQUEUE_ERR;
 		goto out;
 	}
 
 	if (queue->count >= queue->max_nbr_items) {
-		status = EAGAIN;
+		status = PQUEUE_ERR_QUEUE_FULL;
 		goto out_unlock;
 	}
 
-	memcpy(&queue->buffer[queue->item_size*queue->back], item, queue->item_size);
+	size_t offset = queue->item_size * queue->back;
+	memcpy(&queue->buffer[offset], item, queue->item_size);
 
 	queue->back = (queue->back + 1) % queue->max_nbr_items;
 	queue->count++;
 
-	status = sem_post(&queue->sem);
-
 out_unlock:
-	pthread_mutex_unlock(&queue->mutex);
+	retval = pthread_mutex_unlock(&queue->mutex);
+	if (0 != retval) {
+		status = PQUEUE_ERR;
+	}
+
+	// If everything went OK, post the semaphore to notify waiting threads that a new item is available
+	if (PQUEUE_OK == status) {
+		retval = sem_post(&queue->sem);
+		if (0 != retval) {
+			status = PQUEUE_ERR;
+		}
+	}
 
 out:
 	return status;
@@ -122,18 +142,26 @@ out:
  */
 int pthread_fifo_dequeue(struct pthread_fifo *queue, uint8_t *item, const struct timespec *timeout)
 {
-	int status = 0;
+	int status = PQUEUE_OK;
+	int retval = 0;
 
 	if (NULL == queue || NULL == item) {
-		status = EINVAL;
+		status = PQUEUE_ERR;
 		goto out;
 	}
 
 	if (NULL != timeout) {
+		// Validate timeout fields for non-negative values
+		if (timeout->tv_sec < 0 || timeout->tv_nsec < 0 || timeout->tv_nsec >= 1000000000) {
+			status = PQUEUE_ERR;
+			goto out;
+		}
+
 		struct timespec abstimeout;
 
-		status = clock_gettime(CLOCK_REALTIME, &abstimeout);
-		if (0 != status) {
+		retval = clock_gettime(CLOCK_REALTIME, &abstimeout); // CLOCK_REALTIME is not ideal for this as it is affected by system time changes, but it is the only POSIX standard clock available on all platforms and for the sem_timedwait() function. CLOCK_MONOTONIC would be better, but it is not available on all platforms and not supported by sem_timedwait() on all platforms.
+		if (0 != retval) {
+			status = PQUEUE_ERR;
 			goto out;
 		}
 
@@ -145,31 +173,39 @@ int pthread_fifo_dequeue(struct pthread_fifo *queue, uint8_t *item, const struct
 			abstimeout.tv_nsec -= 1000000000;
 		}
 
-		status = sem_timedwait(&queue->sem, &abstimeout);
-		if (0 != status) {
-			status = errno;
+		retval = sem_timedwait(&queue->sem, &abstimeout);
+		if (0 != retval) {
+			if (errno == ETIMEDOUT) {
+				status = PQUEUE_ERR_TIMEOUT;
+			} else {
+				status = PQUEUE_ERR;
+			}
 			goto out;
 		}
 	} else {
-		status = sem_wait(&queue->sem);
-		if (0 != status) {
-			status = errno;
+		retval = sem_wait(&queue->sem);
+		if (0 != retval) {
+			status = PQUEUE_ERR;
 			goto out;
 		}
 	}
 
-	status = pthread_mutex_lock(&queue->mutex);
-	if (0 != status) {
+	retval = pthread_mutex_lock(&queue->mutex);
+	if (0 != retval) {
+		status = PQUEUE_ERR;
 		goto out;
 	}
 
-	memcpy(item, &queue->buffer[queue->item_size*queue->front], queue->item_size);
+	if (queue->item_size > 0) {
+		memcpy(item, &queue->buffer[queue->item_size*queue->front], queue->item_size);
+	}
 
 	queue->front = (queue->front + 1) % queue->max_nbr_items;
 	queue->count--;
 
-	status = pthread_mutex_unlock(&queue->mutex);
-	if (0 != status) {
+	retval = pthread_mutex_unlock(&queue->mutex);
+	if (0 != retval) {
+		status = PQUEUE_ERR;
 		goto out;
 	}
 
@@ -184,32 +220,42 @@ out:
  */
 int pthread_fifo_destroy(struct pthread_fifo *queue)
 {
-	int status = 0;
+	int status = PQUEUE_OK;
+	int retval = 0;
 
 	if (NULL == queue) {
-		status = EINVAL;
+		status = PQUEUE_ERR;
 		goto out;
 	}
 
-	status = pthread_mutex_lock(&queue->mutex);
-	if (0 != status) {
-		goto out;
+	// Attempt to lock the mutex only if it looks initialized
+	if (0 != queue->mutex_initialized) {
+		retval = pthread_mutex_lock(&queue->mutex);
+		if (0 != retval) {
+			status = PQUEUE_ERR;
+			goto out;
+		}
 	}
 
-	if (NULL != queue->buffer) {
+	if (queue->buffer != NULL) {
 		free(queue->buffer);
 		queue->buffer = NULL;
 	}
-	
-	status = pthread_mutex_unlock(&queue->mutex);
-	if (0 != status) {
+
+	retval = pthread_mutex_unlock(&queue->mutex);
+	if (0 != retval) {
+		status = PQUEUE_ERR;
 		goto out;
 	}
 
 out:
-	pthread_mutex_destroy(&queue->mutex);
+	if (0 != queue->mutex_initialized) {
+		pthread_mutex_destroy(&queue->mutex);
+	}
 
-	sem_destroy(&queue->sem);
+	if (0 != queue->semaphore_initialized) {
+		sem_destroy(&queue->sem);
+	}
 
 	return status;
 }

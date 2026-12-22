@@ -76,7 +76,7 @@ int main(void)
 		goto out;
 	}
 
-	status = pthread_fifo_create(&queue, QUEUE_LEN, sizeof(uint));
+	status = pthread_fifo_create(&queue, QUEUE_LEN, sizeof(uint8_t));
 	if (PQUEUE_OK != status) {
 		fprintf(stderr, "Failed to create queue\n");
 		goto out;

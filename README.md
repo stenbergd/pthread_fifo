@@ -6,7 +6,7 @@ Simple FIFO queue implementation based on POSIX semaphore `sem_t` and mutex `pth
 
 The project contains the following examples:
 
-* Example 1: Simple producer and consumer pthreads exchanging byte data values
+* Example 1: Simple producer and consumer pthreads exchanging integer data values
 * Example 2: Demonstrates timeout waiting on the consumer side
 * Example 3: Sends a struct including members with different data types
 * Example 4: Demonstrates multiple producer and consumer threads sharing a pqueue

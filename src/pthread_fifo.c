@@ -88,7 +88,7 @@ out:
  * @retval	PQUEUE_ERR if an error occurred
  * @retval	PQUEUE_ERR_QUEUE_FULL if the queue is full
  */
-int pthread_fifo_enqueue(struct pthread_fifo *queue, const uint8_t *item)
+int pthread_fifo_enqueue(struct pthread_fifo *queue, const void *item)
 {
 	int status = PQUEUE_OK;
 	int retval = 0;
@@ -140,7 +140,7 @@ out:
  * @param timeout : Timespec struct defining max blocking time. If set to NULL call will block until new queue item becomes available.
  * @retval	0 if OK, else error
  */
-int pthread_fifo_dequeue(struct pthread_fifo *queue, uint8_t *item, const struct timespec *timeout)
+int pthread_fifo_dequeue(struct pthread_fifo *queue, void *item, const struct timespec *timeout)
 {
 	int status = PQUEUE_OK;
 	int retval = 0;

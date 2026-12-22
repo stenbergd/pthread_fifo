@@ -35,7 +35,7 @@ void *producer(void *arg)
 		
 		printf("[Producer] Sending:\n\tmy_int: %d\n\tmy_float: %.2f\n\tmy_string: %s\n", the_struct.my_int, the_struct.my_float, the_struct.my_string);
 
-		status = pthread_fifo_enqueue(queue, (const uint8_t *) &the_struct);
+		status = pthread_fifo_enqueue(queue, &the_struct);
 		if (PQUEUE_OK != status) {
 			fprintf(stderr, "[Producer] Failed to send to queue\n");
 		}
@@ -56,7 +56,7 @@ void *consumer(void *arg)
 	queue = (pthread_fifo_t *) arg;
 
 	while (1) {
-		status = pthread_fifo_dequeue(queue, (uint8_t *) &the_struct, NULL);
+		status = pthread_fifo_dequeue(queue, &the_struct, NULL);
 		if (PQUEUE_OK != status) {
 			fprintf(stderr, "[Consumer] Failed to receive from queue\n");
 		} else {

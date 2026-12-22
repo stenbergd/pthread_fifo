@@ -44,7 +44,7 @@ void *producer(void *arg)
 	while (1) {
 		printf("[Producer %d] Sending: %u\n", id, msg.nbr);
 
-		status = pthread_fifo_enqueue(queue, (const uint8_t *) &msg);
+		status = pthread_fifo_enqueue(queue, &msg);
 		if (PQUEUE_OK != status) {
 			fprintf(stderr, "[Producer %d] Failed to send to queue\n", id);
 		}
@@ -68,7 +68,7 @@ void *consumer(void *arg)
 	queue = data->queue;
 
 	while (1) {
-		status = pthread_fifo_dequeue(queue, (uint8_t *) &msg, NULL);
+		status = pthread_fifo_dequeue(queue, &msg, NULL);
 		if (PQUEUE_OK != status) {
 			fprintf(stderr, "[Consumer %d] Failed to receive from queue\n", id);
 		} else {

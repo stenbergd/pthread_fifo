@@ -1,6 +1,6 @@
 /**
  * @brief	pthread_fifo Example 1
- * 			Example of a producer and consumer using the pthread_fifo queue exchanging data of type uint8_t
+ * 			Example of a producer and consumer using the pthread_fifo queue exchanging data of type unsigned int
  */
 
 /* Includes -------------------------------------------------*/
@@ -17,7 +17,7 @@
 void *producer(void *arg)
 {
 	int status = 0;
-	uint8_t nbr = 0;
+	unsigned int nbr = 0;
 	pthread_fifo_t *queue = NULL;
 
 	queue = (pthread_fifo_t *) arg;
@@ -39,7 +39,7 @@ void *producer(void *arg)
 void *consumer(void *arg)
 {
 	int status = 0;
-	uint8_t nbr;
+	unsigned int nbr;
 	pthread_fifo_t *queue = NULL;
 
 	queue = (pthread_fifo_t *) arg;
@@ -76,7 +76,7 @@ int main(void)
 		goto out;
 	}
 
-	status = pthread_fifo_create(&queue, QUEUE_LEN, sizeof(uint8_t));
+	status = pthread_fifo_create(&queue, QUEUE_LEN, sizeof(unsigned int));
 	if (PQUEUE_OK != status) {
 		fprintf(stderr, "Failed to create queue\n");
 		goto out;

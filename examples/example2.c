@@ -1,6 +1,6 @@
 /**
  * @brief	pthread_fifo Example 2
- * 			Example of a producer and consumer using the pthread_fifo queue exchanging data of type uint8_t
+ * 			Example of a producer and consumer using the pthread_fifo queue exchanging data of type unsigned int
  * 			This example demonstrates the use of a timeout for the consumer thread when trying to dequeue an item from the queue.
  */
 

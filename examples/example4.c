@@ -1,6 +1,6 @@
 /**
- * @brief	pthread_fifo Example 1
- * 			Example of a producer and consumer using the pthread_fifo queue exchanhing data of type uint8_t
+ * @brief	pthread_fifo Example 4
+ * 			Example of multiple producer and consumer threads using the pthread_fifo queue exchanging data
  */
 
 /* Includes -------------------------------------------------*/

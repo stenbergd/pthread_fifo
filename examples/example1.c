@@ -1,6 +1,6 @@
 /**
  * @brief	pthread_fifo Example 1
- * 			Example of a producer and consumer using the pthread_fifo queue exchaning data of type uint8_t
+ * 			Example of a producer and consumer using the pthread_fifo queue exchanhing data of type uint8_t
  */
 
 /* Includes -------------------------------------------------*/
@@ -72,11 +72,11 @@ int main(void)
 
 	status = pthread_attr_setdetachstate(&thread_attr, PTHREAD_CREATE_JOINABLE);
 	if (0 != status) {
-		fprintf(stderr, "Failed to set thread detach statte attributes\n");
+		fprintf(stderr, "Failed to set thread detach state attributes\n");
 		goto out;
 	}
 
-	status = pthread_fifo_create(&queue, QUEUE_LEN, sizeof(uint8_t));
+	status = pthread_fifo_create(&queue, QUEUE_LEN, sizeof(uint));
 	if (PQUEUE_OK != status) {
 		fprintf(stderr, "Failed to create queue\n");
 		goto out;

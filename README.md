@@ -8,6 +8,7 @@ The project contains the following examples:
 
 * Example 1: Simple producer and consumer pthreads exchanging byte data values
 * Example 2: Similar to Example 1, but demonstrates timeout waiting on the consumer side
+* Example 3: Similar to Example 1, but sends a struct including members with different data types
 
 ## Getting Started
 

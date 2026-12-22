@@ -1,6 +1,6 @@
 /**
  * @brief	pthread_fifo Example 2
- * 			Example of a producer and consumer using the pthread_fifo queue exchaning data of type uint8_t
+ * 			Example of a producer and consumer using the pthread_fifo queue exchanging data of type uint8_t
  * 			This example demonstrates the use of a timeout for the consumer thread when trying to dequeue an item from the queue.
  */
 
@@ -79,7 +79,7 @@ int main(void)
 
 	status = pthread_attr_setdetachstate(&thread_attr, PTHREAD_CREATE_JOINABLE);
 	if (0 != status) {
-		fprintf(stderr, "Failed to set thread detach statte attributes\n");
+		fprintf(stderr, "Failed to set thread detach state attributes\n");
 		goto out;
 	}
 

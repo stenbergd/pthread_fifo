@@ -18,7 +18,7 @@
 void *producer(void *arg)
 {
 	int status = 0;
-	uint8_t nbr = 0;
+	unsigned int nbr = 0;
 	pthread_fifo_t *queue = NULL;
 	int sleep_time = 1;
 
@@ -43,7 +43,7 @@ void *producer(void *arg)
 void *consumer(void *arg)
 {
 	int status = 0;
-	uint8_t nbr;
+	unsigned int nbr;
 	pthread_fifo_t *queue = NULL;
 	struct timespec abstimeout = {4, 0}; // Set a timeout of 4 seconds for the dequeue operation
 
@@ -83,19 +83,19 @@ int main(void)
 		goto out;
 	}
 
-	status = pthread_fifo_create(&queue, QUEUE_LEN, sizeof(uint8_t));
+	status = pthread_fifo_create(&queue, QUEUE_LEN, sizeof(unsigned int));
 	if (PQUEUE_OK != status) {
 		fprintf(stderr, "Failed to create queue\n");
 		goto out;
 	}
 
-	status = pthread_create(&producer_thread, &thread_attr, producer, (void *) &queue);
+	status = pthread_create(&producer_thread, &thread_attr, producer, &queue);
 	if (0 != status) {
 		fprintf(stderr, "Failed to create producer thread\n");
 		goto out;
 	}
 
-	status = pthread_create(&consumer_thread, &thread_attr, consumer, (void *) &queue);
+	status = pthread_create(&consumer_thread, &thread_attr, consumer, &queue);
 	if (0 != status) {
 		fprintf(stderr, "Failed to create consumer thread\n");
 		goto out;

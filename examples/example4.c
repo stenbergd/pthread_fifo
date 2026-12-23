@@ -110,35 +110,35 @@ int main(void)
 	}
 
 	my_thread_struct_t producer_data_1 = {1, &queue};
-	status = pthread_create(&producer_thread_1, &thread_attr, producer, (void *) &producer_data_1);
+	status = pthread_create(&producer_thread_1, &thread_attr, producer, &producer_data_1);
 	if (0 != status) {
 		fprintf(stderr, "Failed to create producer thread 1\n");
 		goto out;
 	}
 
 	my_thread_struct_t producer_data_2 = {2, &queue};
-	status = pthread_create(&producer_thread_2, &thread_attr, producer, (void *) &producer_data_2);
+	status = pthread_create(&producer_thread_2, &thread_attr, producer, &producer_data_2);
 	if (0 != status) {
 		fprintf(stderr, "Failed to create producer thread 2\n");
 		goto out;
 	}
 
 	my_thread_struct_t producer_data_3 = {3, &queue};
-	status = pthread_create(&producer_thread_3, &thread_attr, producer, (void *) &producer_data_3);
+	status = pthread_create(&producer_thread_3, &thread_attr, producer, &producer_data_3);
 	if (0 != status) {
 		fprintf(stderr, "Failed to create producer thread 3\n");
 		goto out;
 	}
 
 	my_thread_struct_t consumer_data_1 = {1, &queue};
-	status = pthread_create(&consumer_thread_1, &thread_attr, consumer, (void *) &consumer_data_1);
+	status = pthread_create(&consumer_thread_1, &thread_attr, consumer, &consumer_data_1);
 	if (0 != status) {
 		fprintf(stderr, "Failed to create consumer thread 1\n");
 		goto out;
 	}
 
 	my_thread_struct_t consumer_data_2 = {2, &queue};
-	status = pthread_create(&consumer_thread_2, &thread_attr, consumer, (void *) &consumer_data_2);
+	status = pthread_create(&consumer_thread_2, &thread_attr, consumer, &consumer_data_2);
 	if (0 != status) {
 		fprintf(stderr, "Failed to create consumer thread 2\n");
 		goto out;

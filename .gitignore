@@ -1,5 +1,6 @@
 # Project directories
 build/
+lib/
 
 # Prerequisites
 *.d

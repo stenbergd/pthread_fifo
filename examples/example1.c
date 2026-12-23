@@ -82,13 +82,13 @@ int main(void)
 		goto out;
 	}
 
-	status = pthread_create(&producer_thread, &thread_attr, producer, (void *) &queue);
+	status = pthread_create(&producer_thread, &thread_attr, producer, &queue);
 	if (0 != status) {
 		fprintf(stderr, "Failed to create producer thread\n");
 		goto out;
 	}
 
-	status = pthread_create(&consumer_thread, &thread_attr, consumer, (void *) &queue);
+	status = pthread_create(&consumer_thread, &thread_attr, consumer, &queue);
 	if (0 != status) {
 		fprintf(stderr, "Failed to create consumer thread\n");
 		goto out;
